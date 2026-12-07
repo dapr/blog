@@ -8,7 +8,7 @@ type: blog
 
 On 2 December 2026 the [NSA told](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/) operators of national security systems to "immediately accelerate" their move to post-quantum cryptography. Within a day, [NIST promised](https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security) a "more aggressive" timeline for retiring today's public-key algorithms, [Chrome set a date](https://blog.google/security/keeping-https-connections-safe-in-chrome/) to stop trusting P-256 certificate authority keys, and [Cloudflare moved](https://blog.cloudflare.com/project-quantum-leap/) its own post-quantum deadline from 2029 to 2027.
 
-Every supported Dapr release already protects the traffic between its own components with hybrid post-quantum key exchange. We are now making changes so the next release goes further: post-quantum key exchange becomes required, and post-quantum signatures and encryption become available.
+With mTLS enabled, every supported Dapr release already negotiates hybrid post-quantum key exchange for the traffic between its own components. We are now making changes so the next release goes further: post-quantum key exchange becomes required, and post-quantum signatures and encryption become available.
 
 ## What the NSA said, and what it did not
 
@@ -24,7 +24,7 @@ For us, the advice comes down to three things:
 
 ## Where Dapr is today
 
-Dapr 1.17, 1.18 and 1.19 already use hybrid post-quantum key exchange for the mutual TLS between sidecars and the control plane. Go has offered the hybrid group X25519MLKEM768 first since Go 1.24, and Dapr does not override that. We confirmed it on Dapr 1.19 by checking the negotiated group between running processes.
+Dapr 1.17, 1.18 and 1.19 already use hybrid post-quantum key exchange for the mutual TLS between sidecars and the control plane. Go has offered the hybrid group X25519MLKEM768 first since Go 1.24, and Dapr does not override that. We confirmed it on Dapr 1.19 by checking the negotiated group between running processes. This applies when mTLS is enabled: it is on by default on Kubernetes, and off by default in self-hosted mode, where you [turn it on](https://docs.dapr.io/operations/security/mtls/) yourself.
 
 The hybrid group combines classical X25519 with ML-KEM-768, the NIST post-quantum standard ([FIPS 203](https://csrc.nist.gov/pubs/fips/203/final)). A connection stays secure as long as either part holds, so traffic recorded today is protected against a future quantum computer.
 
@@ -38,7 +38,7 @@ Three gaps remain, and the next release addresses them:
 
 ## What you can do today
 
-1. Run the latest patch of a supported Dapr release (1.17, 1.18 or 1.19). Each is built with a Go version that negotiates hybrid key exchange by default.
+1. Run the latest patch of a supported Dapr release (1.17, 1.18 or 1.19) with mTLS enabled. Each is built with a Go version that negotiates hybrid key exchange by default.
 2. If you build Dapr or your own components, use Go 1.24 or later. Do not set `GODEBUG=tlsmlkem=0`, which turns hybrid key exchange off.
 3. Use 256-bit keys for [state encryption](https://docs.dapr.io/developing-applications/building-blocks/state-management/howto-encrypt-state/). Dapr accepts 128-, 192- and 256-bit AES keys, and CNSA 2.0 specifies AES-256.
 4. If you need NSA-approved classical algorithms now, [bring your own root and issuer certificates](https://docs.dapr.io/operations/security/mtls/) with ECDSA P-384 or RSA 3072. Dapr's certificate authority then signs every workload certificate with your issuer key. The workload keys stay Ed25519 until the next release adds a choice.
@@ -60,7 +60,7 @@ These changes are written and tested. The first two pull requests merged on 7 De
 
 Post-quantum algorithms use bigger keys and signatures, so we measured what these changes cost. The figures come from one arm64 machine with Go 1.27, so treat them as a guide.
 
-Requests themselves do not get slower. The extra work happens when a connection between two Dapr processes is set up, and Dapr keeps those connections open.
+For mutual TLS, requests themselves do not get slower. The extra work happens when a connection between two Dapr processes is set up, and Dapr keeps those connections open. Two features pay on each use instead: Dapr verifies a signed workflow history each time it loads the workflow's state from the state store, and the Cryptography API wraps or unwraps a key on every operation.
 
 - Hybrid key exchange, which supported releases already use, adds about 0.1 ms and about 1 KB in each direction to a new connection.
 - The proposed P-384 default adds about 2 ms to each new connection, compared with Ed25519 today.

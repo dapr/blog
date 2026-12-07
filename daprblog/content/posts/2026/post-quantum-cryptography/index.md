@@ -46,7 +46,7 @@ The upcoming release (1.20) will address three primary gaps:
 
 ## What's coming in Dapr 1.20
 
-These changes are written and tested. The first two pull requests have already merged: [dapr/kit#185](https://github.com/dapr/kit/pull/185), the shared library the rest builds on, and [dapr/durabletask-protobuf#71](https://github.com/dapr/durabletask-protobuf/pull/71). The pull requests for the runtime, the components and the docs follow. Everything is planned for the next Dapr release, and is going through review.
+These changes are written and tested. The first two pull requests have already merged: [dapr/kit#185](https://github.com/dapr/kit/pull/185), the shared library the rest builds on, and [dapr/durabletask-protobuf#71](https://github.com/dapr/durabletask-protobuf/pull/71). The pull requests for the runtime, the components and the docs follow. Everything is planned for Dapr 1.20, and we also plan to backport it to a 1.19 patch release. It is all going through review.
 
 - **Post-quantum key exchange becomes required.** Mutual TLS between Dapr's own components will require TLS 1.3 and a hybrid group (X25519MLKEM768, SecP256r1MLKEM768 or SecP384r1MLKEM1024), with no classical fallback. Connections to your application and to external services do not change.
 - **A choice of algorithm for Dapr's certificate authority.** One Sentry setting, also in the Helm chart, selects Ed25519, ECDSA P-256 or P-384, RSA 2048, 3072 or 4096, or ML-DSA. Sentry will also reject weak keys, such as RSA 1024.

@@ -26,11 +26,11 @@ For us, the advice comes down to three things:
 
 Dapr 1.17, 1.18 and 1.19 already use hybrid post-quantum key exchange for the mutual TLS between sidecars and the control plane. Go has offered the hybrid group X25519MLKEM768 first since Go 1.24, and Dapr does not override that. This was confirmed on Dapr 1.19 by checking the negotiated group between running processes. This applies when mTLS is enabled: it is on by default on Kubernetes, and off by default in self-hosted mode, where you [turn it on](https://docs.dapr.io/operations/security/mtls/) yourself.
 
-The hybrid group combines classical X25519 with ML-KEM-768, the NIST post-quantum standard ([FIPS 203](https://csrc.nist.gov/pubs/fips/203/final)). A connection stays secure as long as either part holds, so traffic recorded today is protected against a future quantum computer.
+The hybrid group combines classical X25519 with ML-KEM-768, the NIST post-quantum standard ([FIPS 203](https://csrc.nist.gov/pubs/fips/203/final)). A connection stays secure as long as either part holds, so traffic recorded today stays protected if X25519 is later broken, whether by a quantum computer or by another advance in cryptanalysis.
 
 The Cryptography API encrypts data with AES-256-GCM or ChaCha20-Poly1305. State encryption uses AES-GCM with a key you provide. AES with 256-bit keys is part of the NSA's post-quantum algorithm suite (CNSA 2.0).
 
-The upcoming release (1.20) will address three primary gaps:
+Three gaps still exist in Dapr today, which the upcoming release (1.20) will address:
 
 - Dapr still accepts TLS 1.2 connections, whose key exchange is classical. Nothing requires the hybrid exchange.
 - Certificates and signatures are classical. Dapr's built-in certificate authority uses Ed25519 for its root, issuer and workload certificates. The Dapr CLI generates a P-256 root when it renews certificates, and webhook certificates and the JWT signing key are RSA 2048. Signed workflow history is signed with the sidecar's workload certificate, so those signatures are Ed25519 too. Ed25519 and P-256 are not on the NSA's approved list, and the advisory allows RSA 2048 only for legacy systems.
@@ -53,7 +53,7 @@ These changes are written and tested. The first two pull requests have already m
 - **Stronger classical defaults.** New installs would use ECDSA P-384 for certificates, and RSA 3072 for webhook and JWT signing keys. Existing clusters keep their certificate authority. Kubernetes is [considering the same move](https://github.com/kubernetes/kubernetes/issues/144751) to P-384.
 - **Post-quantum certificates, opt-in.** Dapr will be able to issue ML-DSA-65 or ML-DSA-87 certificates ([FIPS 204](https://csrc.nist.gov/pubs/fips/204/final)) for its certificate authority and workloads.
 - **Post-quantum signed workflow history.** Dapr Workflow can already [sign its history](https://docs.dapr.io/developing-applications/building-blocks/workflow/workflow-history-signing/) so that tampering is detected. It will be able to sign with ML-DSA, and each signature will record its algorithm, so a history that mixes old and new algorithms still verifies.
-- **Hybrid post-quantum encryption in the Cryptography API.** Two new key-wrap options combine ML-KEM with a classical curve: ML-KEM-768 with X25519, and ML-KEM-1024 with P-384. The Go, Java and Python SDKs can use them as they are. The .NET and JavaScript SDKs each need a release that adds the two names.
+- **Hybrid post-quantum encryption in the Cryptography API.** Two new key-wrap options combine ML-KEM with a classical curve: ML-KEM-768 with X25519, and ML-KEM-1024 with P-384. The Go, Java, Python and Rust SDKs can use them as they are. The .NET and JavaScript SDKs each need a release that adds the two names. The PHP and C++ SDKs do not expose the Cryptography API.
 - **A cryptographic inventory in the docs**, listing every algorithm Dapr uses and where.
 
 ## What it costs
